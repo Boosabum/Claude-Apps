@@ -1,0 +1,19 @@
+{
+  "name": "Ludoteca",
+  "short_name": "Ludoteca",
+  "description": "Tu colección de juegos de mesa, con filtros y un dado que elige por ti.",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#c9a878",
+  "theme_color": "#c9a878",
+  "lang": "es",
+  "categories": ["entertainment", "games", "lifestyle"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
