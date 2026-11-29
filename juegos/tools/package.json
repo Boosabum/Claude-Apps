@@ -1,0 +1,8 @@
+{
+  "name": "ludoteca-bgg-sync",
+  "private": true,
+  "type": "module",
+  "description": "Descarga tu colección de BoardGameGeek y genera data/games.json",
+  "scripts": { "sync": "node bgg-sync.mjs" },
+  "dependencies": { "fast-xml-parser": "4.5.0" }
+}
