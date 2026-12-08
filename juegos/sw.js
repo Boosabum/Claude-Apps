@@ -1,5 +1,5 @@
 // Service worker: app offline (núcleo en caché), datos de juegos con red primero y miniaturas en caché.
-const VERSION = 'ludoteca-v1.0.0';
+const VERSION = 'ludoteca-v1.0.1';
 const CORE = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css',
   'js/app.js', 'js/store.js', 'js/utils.js', 'js/ui.js', 'js/drive.js',
