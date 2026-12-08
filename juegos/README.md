@@ -17,6 +17,7 @@ URL prevista (GitHub Pages): `https://boosabum.github.io/Claude-Apps/juegos/`
 | L7 | Datos de BGG bajo demanda con una GitHub Action: toda la colección o solo ciertos IDs |
 | S1 | Sincronización de tus notas con `ludoteca.json` en Google Drive (mismo sistema que FIN·OS) |
 | S2 | Exportar e importar notas en JSON, modo demo y funcionamiento sin conexión |
+| S3 | Varios usuarios: cada colección de BGG tiene su archivo y su enlace para compartir (`?u=usuario`) |
 
 ## Cómo llegan los datos
 
@@ -24,7 +25,7 @@ URL prevista (GitHub Pages): `https://boosabum.github.io/Claude-Apps/juegos/`
 Tú pulsas «Actualizar desde BGG»
   -> GitHub Action (con tu token de BGG guardado como secreto)
   -> descarga colección + fichas + partidas registradas
-  -> guarda juegos/data/games.json y las miniaturas en juegos/data/img/
+  -> guarda juegos/data/users/<usuario>.json y las miniaturas en juegos/data/img/
   -> GitHub Pages publica el cambio y la app lo lee
 ```
 
@@ -62,7 +63,19 @@ Desde el móvil funciona igual con la app de GitHub o el navegador, con tu sesi�
 
 Los juegos que añades por ID y que no están en tu colección de BGG se conservan en las actualizaciones completas. Los que quitas de tu colección en BGG desaparecen de la lista, pero tus notas se guardan por si vuelven.
 
-## 4. Google Drive (opcional)
+## 4. Compartir la app con otra persona
+
+1. Lanza la Action con su usuario de BGG en el campo **Usuario de BGG** (IDs vacío). Se guarda en `data/users/<su_usuario>.json` y no toca tu colección.
+2. Pásale su enlace: `https://boosabum.github.io/Claude-Apps/juegos/?u=<su_usuario>`. También lo copia **Ajustes > Copiar enlace para compartir**.
+3. La persona lo abre en Chrome e instala la app. El usuario queda recordado, así que la app instalada abre siempre su colección.
+4. Para actualizar su colección, vuelve a lanzar la Action con su usuario. Solo puede hacerlo quien tenga acceso al repositorio.
+
+Notas:
+- Cada uno ve su colección en su móvil, con sus comentarios y partidas. Si abres el enlace de otra persona en tu móvil, tu app cambia a su colección: vuelve a la tuya en **Ajustes > Ludoteca de**.
+- Las peticiones a BGG usan tu token.
+- Para usar Drive, su Gmail tiene que estar en **Usuarios de prueba** de tu proyecto de Google Cloud (Google Auth Platform > Público), y necesita tu Client ID.
+
+## 5. Google Drive (opcional)
 
 **Ajustes > Google Drive**: pega el mismo Client ID de FIN·OS. El origen `https://boosabum.github.io` ya está autorizado, así que no hay que tocar Google Cloud. Crea `ludoteca.json` en tu Drive.
 

@@ -1,5 +1,5 @@
 // Service worker: app offline (núcleo en caché), datos de juegos con red primero y miniaturas en caché.
-const VERSION = 'ludoteca-v1.0.1';
+const VERSION = 'ludoteca-v1.1.0';
 const CORE = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css',
   'js/app.js', 'js/store.js', 'js/utils.js', 'js/ui.js', 'js/drive.js',
@@ -29,7 +29,7 @@ self.addEventListener('fetch', (e) => {
   }
   if (url.origin !== location.origin) return;
   // Datos de juegos: red primero para ver las actualizaciones, caché si no hay conexión.
-  if (/\/data\/(games|demo)\.json$/.test(url.pathname)) {
+  if (/\/data\/(users\/[^/]+|demo)\.json$/.test(url.pathname)) {
     e.respondWith(
       fetch(e.request).then((r) => {
         if (r.ok) caches.open(VERSION + '-data').then((c) => c.put(url.pathname, r.clone()));
