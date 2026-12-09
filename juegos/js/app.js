@@ -1,19 +1,29 @@
 // Ludoteca: colección de juegos de mesa con filtros, dado que elige por ti y notas propias.
 import { $, $$, esc, n1, today, ago, shortDate, norm, diffDays, download } from './utils.js';
 import { actions, on, toast, openSheet, closeSheet, sheetHead, sheetOpen } from './ui.js';
-import { data, load, save, onChange, note, setNote, exportable, importNotes, DEFAULT_FILTERS, DEFAULT_REPO } from './store.js';
+import { data, load, save, onChange, note, setNote, exportable, importNotes, DEFAULT_FILTERS, DEFAULT_REPO, DEFAULT_USER, validUser } from './store.js';
 import { sync, scheduleAutoSync, onStatus, preloadGis, FILE_NAME } from './drive.js';
 
 let games = [];
 let meta = { generatedAt: null, count: 0 };
 let isDemo = false;
+let noData = false; // el usuario aún no tiene archivo de datos
 const F = () => data.local.filters;
+const bggUser = () => (validUser(data.local.user) ? data.local.user : DEFAULT_USER);
 
 // ---------- Carga de datos ----------
 async function loadGames() {
-  const src = data.local.demo ? 'data/demo.json' : 'data/games.json';
+  const src = data.local.demo ? 'data/demo.json' : `data/users/${bggUser().toLowerCase()}.json`;
+  noData = false;
   try {
     const r = await fetch(src, { cache: 'no-cache' });
+    if (r.status === 404) {
+      games = [];
+      meta = { generatedAt: null, count: 0, user: bggUser() };
+      isDemo = false;
+      noData = true;
+      return;
+    }
     if (!r.ok) throw new Error(`HTTP ${r.status}`);
     const j = await r.json();
     games = Array.isArray(j.games) ? j.games : [];
@@ -187,6 +197,23 @@ function shortDesc(d) {
 }
 
 function emptyHtml() {
+  if (!games.length && noData) {
+    const u = esc(bggUser());
+    return `<section class="empty">
+      <h2>Todavía no hay juegos de ${u}</h2>
+      <p>La colección de <b>${u}</b> en BoardGameGeek aún no se ha descargado. Quien gestiona la app tiene que hacerlo una vez:</p>
+      <ol>
+        <li>Abrir la Action <b>Ludoteca · actualizar desde BGG</b> en GitHub.</li>
+        <li>Pulsar <b>Run workflow</b>, escribir <b>${u}</b> en «Usuario de BGG» y lanzarla.</li>
+        <li>En unos minutos, pulsar aquí <b>Recargar datos</b>.</li>
+      </ol>
+      <div class="row-btns">
+        <button class="btn primary" data-act="reload">Recargar datos</button>
+        <button class="btn" data-act="demo">Probar con datos de ejemplo</button>
+      </div>
+      <p class="muted small">¿No es tu usuario? Cámbialo en Ajustes.</p>
+    </section>`;
+  }
   if (!games.length) {
     return `<section class="empty">
       <h2>Tu ludoteca está vacía</h2>
@@ -476,13 +503,22 @@ function settingsSheet() {
   const L = data.local;
   return `${sheetHead('Ajustes')}
     <div class="sec"><h3>Datos de BGG</h3>
-      <p class="muted">${isDemo ? 'Estás viendo <b>datos de ejemplo</b>.' : `${games.length} juegos de <b>${esc(meta.user || 'boosabum')}</b>. Última actualización: ${fmtStamp(meta.generatedAt)}.`}</p>
+      <p class="muted">${isDemo ? 'Estás viendo <b>datos de ejemplo</b>.' : noData ? `Aún no hay datos de <b>${esc(bggUser())}</b>.` : `${games.length} juegos de <b>${esc(meta.user || bggUser())}</b>. Última actualización: ${fmtStamp(meta.generatedAt)}.`}</p>
       <div class="row-btns">
         <a class="btn primary" href="${esc(actionUrl())}" target="_blank" rel="noopener">Actualizar desde BGG</a>
         <button class="btn" data-act="reload">Recargar datos</button>
       </div>
-      <p class="muted small">Se abre GitHub: pulsa <b>Run workflow</b> y luego <b>Run workflow</b> otra vez. Deja «IDs» vacío para descargar toda tu colección. Tarda unos minutos; después pulsa <b>Recargar datos</b>.</p>
+      <p class="muted small">Se abre GitHub (solo funciona para quien gestiona el repositorio): pulsa <b>Run workflow</b>, escribe <b>${esc(bggUser())}</b> en «Usuario de BGG», deja «IDs» vacío y vuelve a pulsar <b>Run workflow</b>. Tarda unos minutos; después pulsa <b>Recargar datos</b>.</p>
       ${isDemo || L.demo ? '<button class="btn yel" data-act="demoOff">Salir del modo demo</button>' : '<button class="btn" data-act="demo">Ver datos de ejemplo</button>'}
+    </div>
+    <div class="sec"><h3>Ludoteca de</h3>
+      <div class="played">
+        <label class="field"><span>Usuario de BGG</span><input id="bgg-user" value="${esc(bggUser())}" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+        <button class="btn" data-act="changeUser">Cambiar</button>
+      </div>
+      <button class="btn" data-act="shareLink">Copiar enlace para compartir</button>
+      <p class="muted small">El enlace abre la app directamente con la colección de este usuario. Tus comentarios y partidas se quedan en tu móvil.</p>
+      <p class="muted small" id="share-out" hidden></p>
     </div>
     <div class="sec"><h3>Añadir o refrescar un juego por ID</h3>
       <label class="field"><span>ID de BGG <span class="hint">(el número de la URL: boardgamegeek.com/boardgame/<b>266192</b>/wingspan)</span></span>
@@ -527,6 +563,35 @@ on('settings', () => {
       toast(err.message || 'No se pudo leer el archivo.', 'err');
     }
   });
+});
+async function switchUser(u) {
+  data.local.user = u;
+  data.local.demo = false;
+  save({ touch: false, local: true });
+  await loadGames();
+  render();
+}
+on('changeUser', async () => {
+  const u = $('#bgg-user').value.trim();
+  if (!validUser(u)) return toast('Usuario no válido: solo letras, números, punto, guion y guion bajo.', 'err');
+  closeSheet();
+  await switchUser(u);
+  toast(noData ? `Aún no hay datos de ${u}.` : `Ludoteca de ${u}: ${games.length} juegos.`);
+});
+const shareUrl = () => `${location.origin}${location.pathname}?u=${encodeURIComponent(bggUser())}`;
+on('shareLink', async () => {
+  const url = shareUrl();
+  const out = $('#share-out');
+  if (out) {
+    out.textContent = url;
+    out.hidden = false;
+  }
+  try {
+    await navigator.clipboard.writeText(url);
+    toast('Enlace copiado.');
+  } catch {
+    toast('Copia el enlace que aparece debajo.');
+  }
 });
 on('reload', async () => {
   await loadGames();
@@ -655,6 +720,14 @@ onStatus((s) => $('#btn-sync').setAttribute('data-state', s));
 
 async function start() {
   load();
+  // Enlace compartido: ?u=usuario fija la colección y se recuerda (la app instalada abre sin el parámetro).
+  const qu = new URLSearchParams(location.search).get('u');
+  if (qu && validUser(qu)) {
+    data.local.user = qu;
+    data.local.demo = false;
+    save({ touch: false, local: true });
+    history.replaceState(null, '', location.pathname);
+  }
   $('#logo-die').innerHTML = pips(5, 6);
   $('.pick .die').innerHTML = pips(3, 5);
   updateSyncBtn();

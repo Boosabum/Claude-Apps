@@ -1,9 +1,11 @@
 // Datos personales (comentarios, descripción propia, partidas) y su fusión para Drive.
-// Los datos de BGG viven aparte, en data/games.json, y nunca se mezclan con estos.
+// Los datos de BGG viven aparte, en data/users/<usuario>.json, y nunca se mezclan con estos.
 const KEY = 'ludoteca.v1';
 
 export const DEFAULT_FILTERS = { q: '', players: null, best: false, time: null, weights: [], age: null, rank: null, sort: 'name' };
 export const DEFAULT_REPO = 'Boosabum/Claude-Apps';
+export const DEFAULT_USER = 'boosabum';
+export const validUser = (u) => /^[A-Za-z0-9_.-]{1,60}$/.test(String(u || ''));
 
 function defaults() {
   const now = Date.now();
@@ -11,7 +13,7 @@ function defaults() {
     v: 1,
     updatedAt: now,
     // "local" no se sube a Drive: preferencias de este dispositivo.
-    local: { clientId: '', fileId: '', lastSync: 0, filters: { ...DEFAULT_FILTERS }, repo: DEFAULT_REPO, demo: false },
+    local: { clientId: '', fileId: '', lastSync: 0, filters: { ...DEFAULT_FILTERS }, repo: DEFAULT_REPO, demo: false, user: DEFAULT_USER },
     notes: {}, // id de BGG -> { comment, desc, last, plays, u }
     meta: { eggs: {}, created: now },
   };

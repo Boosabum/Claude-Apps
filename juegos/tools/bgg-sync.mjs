@@ -1,5 +1,6 @@
 // Ludoteca · sincronización con BoardGameGeek.
-// Se ejecuta en una GitHub Action (o en local) y genera ../data/games.json y ../data/img/.
+// Se ejecuta en una GitHub Action (o en local) y genera ../data/users/<usuario>.json y ../data/img/.
+// Cada usuario de BGG tiene su archivo; las miniaturas se comparten entre todos.
 //
 // Variables de entorno:
 //   BGG_TOKEN  Token de aplicación de BGG (obligatorio). https://boardgamegeek.com/applications
@@ -14,12 +15,13 @@ import path from 'node:path';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const DATA = path.resolve(HERE, '../data');
-const OUT = path.join(DATA, 'games.json');
+const USERS = path.join(DATA, 'users');
 const IMG = path.join(DATA, 'img');
 const BASE = 'https://boardgamegeek.com/xmlapi2';
 
 const TOKEN = (process.env.BGG_TOKEN || '').trim();
 const USER = (process.env.BGG_USER || 'boosabum').trim();
+const OUT = path.join(USERS, `${USER.toLowerCase()}.json`);
 const IDS_RAW = (process.env.BGG_IDS || '').trim();
 const FIXTURES = process.env.BGG_FIXTURES || '';
 
@@ -35,7 +37,7 @@ function fail(msg) {
 }
 
 // ---------- Validación de entrada ----------
-if (!/^[A-Za-z0-9_ .-]{1,60}$/.test(USER)) fail(`Usuario de BGG no válido: "${USER}"`);
+if (!/^[A-Za-z0-9_.-]{1,60}$/.test(USER)) fail(`Usuario de BGG no válido: "${USER}"`);
 let IDS = [];
 if (IDS_RAW) {
   if (!/^[\d,\s]+$/.test(IDS_RAW)) fail('BGG_IDS solo admite números separados por comas, por ejemplo: 266192, 230802');
@@ -294,6 +296,7 @@ async function saveThumb(game, prev) {
 // ---------- Principal ----------
 async function main() {
   await mkdir(IMG, { recursive: true });
+  await mkdir(USERS, { recursive: true });
   let prev = { games: [] };
   try {
     prev = JSON.parse(await readFile(OUT, 'utf8'));
@@ -340,14 +343,24 @@ async function main() {
 
   const games = [...byId.values()].sort((a, b) => a.name.localeCompare(b.name, 'es'));
 
-  // Limpia miniaturas huérfanas.
-  const keep = new Set(games.map((g) => g.thumb && path.basename(g.thumb)).filter(Boolean));
-  for (const f of await readdir(IMG)) if (!keep.has(f) && f !== '.gitkeep') await unlink(path.join(IMG, f));
-
   const head = { generatedAt: new Date().toISOString(), user: USER, count: games.length };
   const body = `{${JSON.stringify(head).slice(1, -1)},"games":[\n${games.map((g) => JSON.stringify(g)).join(',\n')}\n]}\n`;
   await writeFile(OUT, body);
-  log(`Listo: ${games.length} juegos en data/games.json`);
+  log(`Listo: ${games.length} juegos en data/users/${path.basename(OUT)}`);
+
+  // Limpia miniaturas que ya no usa ningún usuario.
+  const keep = new Set();
+  for (const f of await readdir(USERS)) {
+    if (!f.endsWith('.json')) continue;
+    try {
+      const other = JSON.parse(await readFile(path.join(USERS, f), 'utf8'));
+      for (const g of other.games || []) if (g.thumb) keep.add(path.basename(g.thumb));
+    } catch {
+      log(`No se pudo leer ${f}; no borro miniaturas por si acaso.`);
+      return;
+    }
+  }
+  for (const f of await readdir(IMG)) if (!keep.has(f) && f !== '.gitkeep') await unlink(path.join(IMG, f));
 }
 
 main().catch((e) => fail(e.stack || e.message));

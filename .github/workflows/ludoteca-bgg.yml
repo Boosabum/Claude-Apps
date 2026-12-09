@@ -45,6 +45,8 @@ jobs:
         run: node bgg-sync.mjs
 
       - name: Guardar cambios
+        env:
+          BGG_USER: ${{ inputs.usuario }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -53,5 +55,6 @@ jobs:
             echo "Sin cambios en los datos."
             exit 0
           fi
-          git commit -m "Ludoteca: datos de BGG actualizados"
+          git commit -m "Ludoteca: datos de BGG de $BGG_USER actualizados"
+          git pull --rebase --autostash
           git push
