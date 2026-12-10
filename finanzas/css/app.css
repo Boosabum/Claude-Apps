@@ -190,15 +190,18 @@ main { padding: 0 14px; display: flex; flex-direction: column; gap: 14px; outlin
 .kcard { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .kcard > span { font-size: 10px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--dim); }
 .kcard b { font: 700 18px var(--disp); overflow-wrap: anywhere; }
-.bars { display: flex; align-items: flex-end; gap: 4px; height: calc(var(--h) + 22px); }
-.bcol { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; }
+.bars { position: relative; display: flex; align-items: flex-end; gap: 4px; height: calc(var(--h) + 22px); padding-left: 34px; }
+.bgrid { position: absolute; left: 0; right: 0; margin-bottom: 22px; border-top: 1px dashed rgba(143, 163, 199, 0.22); pointer-events: none; }
+.bgrid span { position: absolute; left: 0; top: -8px; font-size: 10px; color: var(--dim); line-height: 1; }
+.bcol { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; background: none; border: 0; padding: 0; position: relative; z-index: 1; border-radius: 6px; }
 .bpair { height: var(--h); width: 100%; display: flex; align-items: flex-end; gap: 2px; border-bottom: 1px solid var(--line); }
-.bar { flex: 1; border-radius: 3px 3px 0 0; min-height: 0; }
+.bar { flex: 1; border-radius: 2px 2px 0 0; min-height: 0; }
 .bar.in { background: var(--in); }
 .bar.out { background: var(--out); }
-.bcol span { font-size: 10px; color: var(--dim); }
+.bcol span { font-size: 10px; color: var(--dim); height: 18px; line-height: 18px; }
 .bcol.cur span { color: var(--acc); font-weight: 700; }
-.bcol.cur .bpair { box-shadow: 0 1px 0 var(--acc); }
+.bcol.sel { background: rgba(var(--acc-rgb), 0.1); }
+.bars-hint { margin: 6px 0 0; }
 .legend-i { font-size: 11px; color: var(--dim); display: flex; align-items: center; gap: 4px; }
 .legend-i i { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
 .legend-i i.in { background: var(--in); }

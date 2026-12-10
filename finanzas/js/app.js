@@ -1,7 +1,7 @@
 // Arranque, navegación y acciones globales.
 import { data, load, save, onChange, runRecurring, replaceData, merge, exportable, upsert, anchorDay, logActivity } from './store.js';
 import { cat, cats } from './calc.js';
-import { $, esc, eur, today, pad, uid, parseAmount, download, norm, daysInMonth, round2, shortDate } from './utils.js';
+import { $, esc, eur, today, pad, uid, parseAmount, download, norm, daysInMonth, round2, shortDate, MONTHS } from './utils.js';
 import { actions, on, setRender, toast, confirmSheet } from './ui.js';
 import { icon } from './icons.js';
 import { renderMes, renderAnio, renderOrbitas, renderAjustes } from './views.js';
@@ -74,6 +74,16 @@ on('day', (el) => {
   const d = el.dataset.d;
   const list = data.tx.filter((t) => t.date === d && t.type === 'expense');
   toast(`${shortDate(d)}: <b class="money">${eur(+el.dataset.v)}</b> en ${list.length} gasto(s)`);
+});
+on('barMonth', (el) => {
+  const inc = +el.dataset.in;
+  const out = +el.dataset.out;
+  const m = +el.dataset.m;
+  document.querySelectorAll('.bcol.sel').forEach((b) => b.classList.remove('sel'));
+  el.classList.add('sel');
+  toast(`<div><b>${MONTHS[m].charAt(0).toUpperCase() + MONTHS[m].slice(1)} ${el.dataset.y}</b><br>
+    Entrada <b class="money in-c">${eur(inc)}</b> · Salida <b class="money out-c">${eur(out)}</b><br>
+    Saldo <b class="money">${eur(inc - out)}</b></div>`);
 });
 on('logo', logoTap);
 on('report', (el) => openReport(+el.dataset.y));
