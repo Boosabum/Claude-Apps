@@ -307,7 +307,7 @@ export function renderAnio(ui) {
     <div class="kcard"><span>Salida</span><b class="out-c">${money(exp, { dec: false })}</b></div>
   </div>
   <section class="card"><div class="card-h"><h3>${icon('chart', 16)}Entrada vs salida</h3><span class="legend-i"><i class="in"></i>entrada <i class="out"></i>salida</span></div>
-    ${barsInOut(series.map((r) => ({ ...r, label: MONTHS_S[r.m].charAt(0).toUpperCase() })), { current: curM })}</section>
+    ${barsInOut(series.map((r) => ({ ...r, label: MONTHS_S[r.m].charAt(0).toUpperCase() })), { current: curM, year: y })}</section>
   <section class="card"><div class="card-h"><h3>${icon('trend', 16)}Ahorro acumulado</h3>${goalTarget ? `<span class="dim small">metas: ${money(goalTarget, { dec: false })}</span>` : ''}</div>
     <p class="big acc">${money(lastM >= 0 ? cum[lastM] : 0, { dec: false })}</p>
     ${line(cum, { labels: ['ENE', 'ABR', 'JUL', 'OCT', 'DIC'], goal: goalTarget || null })}</section>

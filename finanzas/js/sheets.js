@@ -1,7 +1,7 @@
 // Hojas modales: movimiento (N1), suscripción (N2), categoría (N3), metas (W6).
-import { data, save, upsert, remove, runRecurring, logActivity, anchorDay } from './store.js';
+import { data, save, upsert, remove, runRecurring, logActivity, anchorDay, nextDate } from './store.js';
 import { cat, cats } from './calc.js';
-import { esc, eur, today, uid, parseAmount, round2 } from './utils.js';
+import { esc, eur, today, uid, parseAmount, round2, shortDate } from './utils.js';
 import { icon, ICON_CHOICES } from './icons.js';
 import { openSheet, closeSheet, sheetHead, toast, rerender, on, confirmSheet } from './ui.js';
 import { unlock, checkAuto } from './achievements.js';
@@ -169,12 +169,14 @@ export function openSub(existing = null) {
   sh.querySelector('#sub-react')?.addEventListener('click', () => {
     const s = data.subs.find((x) => x.id === existing.id);
     s.active = true;
-    s.next = s.next < today() ? today() : s.next;
+    // Retoma su calendario (mismo día de cobro) sin cobrar lo que pasó mientras estaba cancelada.
+    let g = 0;
+    while (s.next < today() && g++ < 1000) s.next = nextDate(s.next, s);
     upsert('subs', s);
     runRecurring();
     save();
     closeSheet();
-    toast('Órbita reactivada.');
+    toast(`Órbita reactivada. Próximo cobro: ${shortDate(s.next)}.`);
   });
 }
 

@@ -25,19 +25,32 @@ export function segBar(items) {
     .join('')}</div>`;
 }
 
-/** Barras dobles ingresos/gastos por mes. */
-export function barsInOut(rows, { height = 150, current = -1 } = {}) {
-  const max = Math.max(1, ...rows.map((r) => Math.max(r.inc, r.exp)));
+/** Máximo "redondo" para la escala (1, 2, 2,5, 5 × 10^n). */
+function niceMax(v) {
+  if (v <= 0) return 1;
+  const p = 10 ** Math.floor(Math.log10(v));
+  return [1, 2, 2.5, 5, 10].map((k) => k * p).find((x) => x >= v);
+}
+const compact = (v) => (v >= 1000 ? `${String(+(v / 1000).toFixed(2)).replace('.', ',')}k` : String(Math.round(v)));
+
+/** Barras dobles ingresos/gastos por mes, con escala y meses tocables. */
+export function barsInOut(rows, { height = 150, current = -1, year = '' } = {}) {
+  const max = niceMax(Math.max(0, ...rows.map((r) => Math.max(r.inc, r.exp))));
+  const grid = [1, 0.5, 0]
+    .map((f) => `<div class="bgrid" style="bottom:${(f * height).toFixed(1)}px"><span class="money">${compact(max * f)}</span></div>`)
+    .join('');
   const cols = rows
     .map((r, i) => {
-      const hi = Math.round((r.inc / max) * height);
-      const he = Math.round((r.exp / max) * height);
-      return `<div class="bcol${i === current ? ' cur' : ''}"><div class="bpair">
+      const hi = ((r.inc / max) * height).toFixed(1);
+      const he = ((r.exp / max) * height).toFixed(1);
+      return `<button class="bcol${i === current ? ' cur' : ''}" data-act="barMonth" data-m="${r.m}" data-y="${year}" data-in="${r.inc}" data-out="${r.exp}"
+        aria-label="${esc(r.label)}: entrada ${esc(eur(r.inc))}, salida ${esc(eur(r.exp))}"><div class="bpair">
         <div class="bar in" style="height:${hi}px"></div><div class="bar out" style="height:${he}px"></div></div>
-        <span>${esc(r.label)}</span></div>`;
+        <span>${esc(r.label)}</span></button>`;
     })
     .join('');
-  return `<div class="bars" style="--h:${height}px" role="img" aria-label="Ingresos y gastos por mes">${cols}</div>`;
+  return `<div class="bars-wrap"><div class="bars" style="--h:${height}px">${grid}${cols}</div>
+    <p class="muted small bars-hint">Toca un mes para ver las cifras exactas.</p></div>`;
 }
 
 /** Línea con área. values: números (null = sin dato). */
