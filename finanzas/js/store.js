@@ -135,6 +135,12 @@ export function occurrences(s, from, to) {
   return out;
 }
 
+/** Gasto apuntado a mano ese mes por el mismo importe: se considera el cobro de la órbita (evita duplicados). */
+export function manualMatch(s, date, taken = new Set()) {
+  const ym = date.slice(0, 7);
+  return data.tx.find((t) => !t.sub && !taken.has(t.id) && t.type === 'expense' && t.date.slice(0, 7) === ym && Math.abs(t.amount - s.amount) < 0.005);
+}
+
 /** Genera los cargos vencidos de cada suscripción activa. IDs deterministas: sin duplicados entre dispositivos. */
 export function runRecurring() {
   const t = today();
@@ -144,7 +150,11 @@ export function runRecurring() {
     let g = 0;
     while (s.next <= t && g++ < 600) {
       const id = `r-${s.id}-${s.next}`;
-      if (!data.tx.some((x) => x.id === id) && !data.deleted[id]) {
+      const manual = manualMatch(s, s.next);
+      if (manual) {
+        manual.sub = s.id;
+        manual.u = Date.now();
+      } else if (!data.tx.some((x) => x.id === id) && !data.deleted[id]) {
         data.tx.push({ id, type: 'expense', amount: s.amount, cat: s.cat, date: s.next, note: s.name, sub: s.id, u: Date.now() });
         n++;
       }

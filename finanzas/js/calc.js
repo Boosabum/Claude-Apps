@@ -1,5 +1,5 @@
 // Cálculos derivados.
-import { data, occurrences } from './store.js';
+import { data, occurrences, manualMatch } from './store.js';
 import { today, addDays, mkey, daysInMonth, pad, round2 } from './utils.js';
 
 const FALLBACK = { name: 'Sin categoría', icon: 'dots', color: '#8FA3C7', type: 'expense' };
@@ -87,6 +87,50 @@ export const isCurrentMonth = (y, m) => {
   return n.getFullYear() === y && n.getMonth() === m;
 };
 
+/** Cobros de órbitas activas que caen en ese mes y aún no se han registrado (de mañana en adelante). */
+export function pendingIn(y, m) {
+  const key = mkey(y, m);
+  const start = `${key}-01`;
+  const end = `${key}-${pad(daysInMonth(y, m))}`;
+  const tomorrow = addDays(today(), 1);
+  const from = start > tomorrow ? start : tomorrow;
+  if (from > end) return [];
+  const out = [];
+  const taken = new Set();
+  for (const s of data.subs) {
+    if (!s.active) continue;
+    for (const d of occurrences(s, from, end)) {
+      const manual = manualMatch(s, d, taken);
+      if (manual) {
+        taken.add(manual.id);
+        continue;
+      }
+      out.push({ id: `p-${s.id}-${d}`, type: 'expense', amount: s.amount, cat: s.cat, date: d, note: s.name, sub: s.id, pending: true });
+    }
+  }
+  return out;
+}
+
+/** Movimientos del mes + cobros recurrentes previstos: la salida real comprometida. */
+export const monthList = (y, m) => txIn(mkey(y, m)).concat(pendingIn(y, m));
+
+/** Último mes "en uso": el actual o el último con movimientos registrados, si es posterior. */
+export function horizonKey() {
+  const n = new Date();
+  let k = mkey(n.getFullYear(), n.getMonth());
+  for (const t of data.tx) if (t.date.slice(0, 7) > k) k = t.date.slice(0, 7);
+  return k;
+}
+
+/** En la vista anual, los previstos cuentan hasta el mes en uso (no se proyecta el año entero sin ingresos). */
+const yearMonthList = (y, m, h) => (mkey(y, m) <= h ? monthList(y, m) : txIn(mkey(y, m)));
+
+export function yearList(y) {
+  const h = horizonKey();
+  return Array.from({ length: 12 }, (_, m) => yearMonthList(y, m, h)).flat();
+}
+
 export function yearSeries(y) {
-  return Array.from({ length: 12 }, (_, m) => ({ m, ...totals(txIn(mkey(y, m))) }));
+  const h = horizonKey();
+  return Array.from({ length: 12 }, (_, m) => ({ m, ...totals(yearMonthList(y, m, h)) }));
 }

@@ -1,5 +1,5 @@
 // Service worker: app offline (cache-first del núcleo) y fuentes de Google en caché.
-const VERSION = 'finos-v1.0.1';
+const VERSION = 'finos-v1.0.2';
 const CORE = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css',
   'js/app.js', 'js/store.js', 'js/calc.js', 'js/utils.js', 'js/ui.js', 'js/icons.js', 'js/charts.js',

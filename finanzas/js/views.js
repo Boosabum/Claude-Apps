@@ -1,6 +1,6 @@
 // Pantallas: Mes (N5 + W1-W7, W9), Año (N5 + W8), Órbitas (N2), Ajustes.
 import { data, monthlyEq, DEFAULT_CARDS } from './store.js';
-import { cat, cats, txIn, totals, groupCat, prevMonth, hourlyRate, streak, upcoming, projection, isCurrentMonth, yearSeries } from './calc.js';
+import { cat, cats, txIn, totals, groupCat, prevMonth, hourlyRate, streak, upcoming, projection, isCurrentMonth, yearSeries, monthList, yearList, horizonKey } from './calc.js';
 import { esc, eur, money, pct, n1, mkey, MONTHS, MONTHS_S, cap, daysInMonth, today, relDay, shortDate, diffDays, pad } from './utils.js';
 import { gauge, segBar, barsInOut, line, sankey, progress, levels } from './charts.js';
 import { icon } from './icons.js';
@@ -35,6 +35,7 @@ const card = (id, body, ui, head = '') => {
     ${ui.editCards ? '' : body}</section>`;
 };
 
+const rowAct = (t) => (t.pending ? `data-act="editSub" data-id="${t.sub}"` : `data-act="editTx" data-id="${t.id}"`);
 const catDot = (c, size = 16) => `<span class="cdot" style="--c:${c.color}">${icon(c.icon, size)}</span>`;
 const empty = (txt) => `<p class="muted small">${txt}</p>`;
 
@@ -42,12 +43,13 @@ const empty = (txt) => `<p class="muted small">${txt}</p>`;
 export function renderMes(ui) {
   const { y, m } = ui;
   const key = mkey(y, m);
-  const list = txIn(key);
+  const list = monthList(y, m);
   const { inc, exp, bal } = totals(list);
+  const pend = list.filter((t) => t.pending).reduce((a, t) => a + t.amount, 0);
   const budget = data.settings.budget;
   const base = inc > 0 ? inc : budget;
   const ratio = base > 0 ? exp / base : 0;
-  const ctx = { y, m, key, list, inc, exp, bal, cur: isCurrentMonth(y, m) };
+  const ctx = { y, m, key, list, inc, exp, bal, pend, cur: isCurrentMonth(y, m) };
   const saveRate = inc > 0 ? bal / inc : 0;
 
   const status = [];
@@ -71,7 +73,7 @@ export function renderMes(ui) {
     <div class="hero-stats">
       <div><span class="k">Energía disponible</span><b class="big ${bal < 0 ? 'neg' : 'acc'}">${money(bal)}</b></div>
       <div><span class="k">Entrada</span><b class="in-c">${money(inc, { sign: true })}</b></div>
-      <div><span class="k">Salida</span><b class="out-c">${money(-exp)}</b></div>
+      <div><span class="k">Salida</span><b class="out-c">${money(-exp)}</b>${pend > 0 ? `<small class="pend-note">incluye ${money(pend)} de órbitas previstas</small>` : ''}</div>
     </div>
   </div>
   ${status.join('')}
@@ -124,9 +126,7 @@ const CARDS = {
     if (!c.cur) {
       const future = c.key > today().slice(0, 7);
       if (future) {
-        let subs = 0;
-        for (const s of data.subs) if (s.active) subs += monthlyEq(s);
-        return `<p>Mes futuro. Cobros recurrentes previstos: <b class="out-c">${money(subs)}</b></p>`;
+        return `<p>Mes futuro. La salida ya incluye <b class="out-c">${money(c.pend)}</b> de órbitas previstas.</p>`;
       }
       return `<p>Mes cerrado con <b class="${c.bal < 0 ? 'out-c' : 'acc'}">${money(c.bal)}</b>${c.inc > 0 ? ` (ahorro del ${pct(c.bal / c.inc)})` : ''}.</p>`;
     }
@@ -175,7 +175,7 @@ const CARDS = {
   // W4
   compare(c) {
     const p = prevMonth(c.y, c.m);
-    const prevList = txIn(mkey(p.y, p.m));
+    const prevList = monthList(p.y, p.m);
     const prevT = totals(prevList);
     if (!prevList.length) return empty(`Sin datos de ${MONTHS[p.m]} para comparar.`);
     const a = groupCat(prevList);
@@ -228,7 +228,7 @@ const CARDS = {
     const top = c.list.filter((t) => t.type === 'expense').sort((a, b) => b.amount - a.amount).slice(0, 5);
     if (!top.length) return empty('Sin gastos este mes.');
     return `<ol class="rows top">${top
-      .map((t, i) => `<li><button class="row-btn" data-act="editTx" data-id="${t.id}"><span class="rank">${i + 1}</span>${catDot(cat(t.cat), 14)}<span class="grow">${esc(t.note || cat(t.cat).name)}<small>${shortDate(t.date)}</small></span><b>${money(t.amount)}</b></button></li>`)
+      .map((t, i) => `<li><button class="row-btn${t.pending ? ' pend' : ''}" ${rowAct(t)}><span class="rank">${i + 1}</span>${catDot(cat(t.cat), 14)}<span class="grow">${esc(t.note || cat(t.cat).name)}<small>${shortDate(t.date)}${t.pending ? ' · previsto' : ''}</small></span><b>${money(t.amount)}</b></button></li>`)
       .join('')}</ol>`;
   },
 
@@ -258,7 +258,7 @@ const CARDS = {
         last = t.date;
       }
       const k = cat(t.cat);
-      html += `<li><button class="row-btn" data-act="editTx" data-id="${t.id}">${catDot(k)}<span class="grow">${esc(t.note || k.name)}<small>${esc(k.name)}${t.sub ? ' · órbita' : ''}</small></span>
+      html += `<li><button class="row-btn${t.pending ? ' pend' : ''}" ${rowAct(t)}>${catDot(k)}<span class="grow">${esc(t.note || k.name)}<small>${esc(k.name)}${t.pending ? ' · <span class="tag-prev">previsto</span>' : t.sub ? ' · órbita' : ''}</small></span>
         <b class="${t.type === 'income' ? 'in-c' : ''}">${money(t.type === 'income' ? t.amount : -t.amount, { sign: true })}</b></button></li>`;
     }
     const more = all.length > 12 ? `<button class="btn ghost sm" data-act="allMovs">${ui.allMovs ? 'Ver menos' : `Ver los ${all.length}`}</button>` : '';
@@ -269,12 +269,13 @@ const CARDS = {
 // ===================== AÑO =====================
 export function renderAnio(ui) {
   const y = ui.year;
-  const list = txIn(String(y));
+  const list = yearList(y);
   const { inc, exp, bal } = totals(list);
   const series = yearSeries(y);
   const now = new Date();
   const curM = now.getFullYear() === y ? now.getMonth() : -1;
-  const lastM = now.getFullYear() === y ? now.getMonth() : now.getFullYear() > y ? 11 : -1;
+  const [hy, hm] = horizonKey().split('-').map(Number);
+  const lastM = hy === y ? hm - 1 : hy > y ? 11 : -1;
   let acc = 0;
   const cum = series.map((r, i) => (i <= lastM ? (acc += r.bal) : null));
   const lvY = levels(series.map((r) => r.exp));

@@ -1,6 +1,6 @@
 // F1: consola oculta con comandos rápidos y Easter eggs.
 import { data, save, upsert, logActivity, runRecurring, anchorDay } from './store.js';
-import { cats, cat, totals, txIn, streak } from './calc.js';
+import { cats, cat, totals, txIn, streak, monthList } from './calc.js';
 import { esc, eur, today, uid, parseAmount, norm, mkey } from './utils.js';
 import { on, rerender } from './ui.js';
 import { unlock, checkAuto, ACH } from './achievements.js';
@@ -125,7 +125,7 @@ function run(raw) {
     case 'saldo':
     case 'mes': {
       const d = new Date();
-      const { inc, exp, bal } = totals(txIn(mkey(d.getFullYear(), d.getMonth())));
+      const { inc, exp, bal } = totals(monthList(d.getFullYear(), d.getMonth()));
       return out(`STDIN +${esc(eur(inc))} · STDOUT −${esc(eur(exp))} · saldo <b>${esc(eur(bal))}</b>`);
     }
     case 'racha':

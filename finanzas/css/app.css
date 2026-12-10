@@ -382,3 +382,9 @@ body.crt #app { filter: saturate(1.3) contrast(1.05); text-shadow: 0 0 3px rgba(
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
 @media (min-width: 420px) { .ach-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+/* Cobros previstos */
+.pend-note { font-size: 11px; color: var(--dim); }
+.row-btn.pend { opacity: 0.8; }
+.row-btn.pend .cdot { border-style: dashed; }
+.tag-prev { color: var(--warn); }
