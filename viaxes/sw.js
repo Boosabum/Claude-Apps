@@ -1,8 +1,8 @@
 // Service worker: app sen conexión (núcleo en caché) e fontes de Google en caché.
-const VERSION = 'roteiro-v1.0.0';
+const VERSION = 'roteiro-v1.1.0';
 const CORE = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css',
-  'js/app.js', 'js/store.js', 'js/logic.js', 'js/views.js', 'js/forms.js', 'js/demo.js', 'js/utils.js', 'js/ui.js', 'js/icons.js', 'js/drive.js',
+  'js/app.js', 'js/store.js', 'js/logic.js', 'js/views.js', 'js/forms.js', 'js/demo.js', 'js/utils.js', 'js/ui.js', 'js/icons.js', 'js/drive.js', 'js/importer.js',
   'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png',
 ];
 

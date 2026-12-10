@@ -4,7 +4,7 @@ import { actions, on, toast, openSheet, closeSheet, sheetHead, sheetOpen } from 
 import { data, load, save, onChange, get, put, remove, setDone, isDone } from './store.js';
 import { CARRY_TEMPLATE } from './logic.js';
 import { home, programa, pagos, equipaxe, docs, tasksSheetBody, headerInfo } from './views.js';
-import { tripSheet, eventSheet, paySheet, buySheet, docSheet, taskSheet, settingsSheet } from './forms.js';
+import { tripSheet, eventSheet, paySheet, buySheet, docSheet, taskSheet, settingsSheet, importSheet } from './forms.js';
 import { loadDemo } from './demo.js';
 import { sync, scheduleAutoSync, onStatus, preloadGis } from './drive.js';
 
@@ -39,6 +39,7 @@ on('packTab', (el) => {
 // ---------- Accións ----------
 on('editTrip', () => tripSheet());
 on('settings', () => settingsSheet());
+on('importTrip', () => importSheet());
 on('loadDemo', () => {
   loadDemo();
   toast('Exemplo cargado. Bórrao en Axustes cando queiras.');

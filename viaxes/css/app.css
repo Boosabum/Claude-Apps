@@ -27,7 +27,7 @@ a { color: var(--ink); }
 :focus-visible { outline: 3px solid var(--accent-ink); outline-offset: 2px; }
 [hidden] { display: none !important; }
 .wrap { max-width: 560px; margin: 0 auto; padding: 0 max(16px, env(safe-area-inset-left, 0px)); }
-.stack, .stack-lg { display: grid; gap: 10px; align-content: start; }
+.stack, .stack-lg { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; align-content: start; }
 .stack-lg { gap: 16px; }
 .mono { font-family: var(--mono); }
 .muted { color: var(--muted); }
@@ -150,14 +150,16 @@ details summary { cursor: pointer; padding: 10px 0; font-weight: 500; }
 .btn.primary { background: var(--ink); color: var(--paper); }
 .btn.danger { border-color: var(--err); color: var(--err); }
 .seg { display: grid; grid-template-columns: 1fr 1fr; border: 1.5px solid var(--ink); border-radius: 22px; overflow: hidden; }
-.seg button { min-height: 42px; border: 0; background: transparent; font-weight: 500; }
+.seg button { min-height: 42px; min-width: 0; border: 0; background: transparent; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 8px; }
 .seg button[aria-selected="true"] { background: var(--ink); color: var(--paper); }
-.quick { display: flex; gap: 8px; }
+.quick { display: flex; flex-wrap: wrap; gap: 8px; min-width: 0; }
+.quick[data-form="carry"] input[name="title"] { flex: 1 1 100%; width: auto; }
+.quick[data-form="carry"] select { flex: 1 1 0; }
 .quick input, .quick select { min-height: 44px; border: 1.5px solid var(--ink); border-radius: 12px; background: var(--card); padding: 0 12px; min-width: 0; }
-.quick input[name="title"] { flex: 1; }
-.quick select { max-width: 130px; }
-.quick .w-price { width: 80px; }
-.quick .btn { padding: 0 12px; }
+.quick input[name="title"] { flex: 1 1 0; width: 0; }
+.quick select { flex: 0 1 130px; width: 0; }
+.quick .w-price { flex: 0 0 76px; width: 76px; }
+.quick .btn { padding: 0; width: 44px; flex: 0 0 44px; }
 .form { display: grid; gap: 12px; }
 .fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .field { display: grid; gap: 4px; font-size: 13px; color: var(--muted); }
@@ -178,14 +180,13 @@ code { font-family: var(--mono); font-size: 13px; }
 .sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .sheet-head h2 { font-size: 20px; }
 #toasts { position: fixed; left: 0; right: 0; bottom: calc(90px + env(safe-area-inset-bottom, 0px)); display: grid; gap: 8px; justify-items: center; z-index: 80; pointer-events: none; padding: 0 16px; }
-.toast { background: var(--ink); color: var(--paper); border-radius: 12px; padding: 10px 14px; font-size: 14px; font-weight: 500; max-width: 520px; transition: opacity 0.4s, transform 0.4s; }
+.toast { white-space: pre-line; background: var(--ink); color: var(--paper); border-radius: 12px; padding: 10px 14px; font-size: 14px; font-weight: 500; max-width: 520px; transition: opacity 0.4s, transform 0.4s; }
 .toast.err { background: var(--err); color: #fff; }
 .toast.out { opacity: 0; transform: translateY(8px); }
 
 @media (max-width: 360px) {
   .hero-big .num { font-size: 46px; }
   .stub { width: 72px; font-size: 17px; }
-  .quick select { max-width: 104px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .sheet, .sheet-wrap, .toast { transition: none; }

@@ -1,7 +1,8 @@
 // Follas de edición: viaxe, eventos do programa, pagos, compras, documentos, tarefas e axustes.
 import { esc, uid, validISO, download, today } from './utils.js';
 import { openSheet, closeSheet, sheetHead, toast } from './ui.js';
-import { data, get, put, remove, setTrip, exportable, importBackup, resetAll, save } from './store.js';
+import { data, get, put, remove, setTrip, exportable, resetAll, save } from './store.js';
+import { importJSON } from './importer.js';
 import { KINDS, DOC_KINDS } from './logic.js';
 import { sync, FILE_NAME } from './drive.js';
 import { loadDemo } from './demo.js';
@@ -188,8 +189,8 @@ ${field('Client ID de Google', inp('clientId', L.clientId, 'placeholder="xxxx.ap
 <div class="btns"><button class="btn primary">Gardar e sincronizar</button></div>
 ${L.lastSync ? `<p class="small muted">Última sincronización: ${esc(new Date(L.lastSync).toLocaleString('gl'))}</p>` : ''}
 </form>
-<h3 class="month">Copia de seguridade</h3>
-<div class="btns"><button class="btn" data-x="export">Exportar JSON</button><label class="btn">Importar JSON<input type="file" accept="application/json,.json" data-x="import" hidden></label></div>
+<h3 class="month">Importar e exportar</h3>
+<div class="btns"><button class="btn" data-x="import">Importar viaxe (JSON)</button><button class="btn" data-x="export">Exportar copia</button></div>
 <h3 class="month">Datos</h3>
 <div class="btns"><button class="btn" data-x="demo">Cargar exemplo</button><button class="btn danger" data-x="reset">Borrar a viaxe</button></div>`);
   sheet.querySelector('[data-x="trip"]').addEventListener('click', () => tripSheet());
@@ -200,18 +201,7 @@ ${L.lastSync ? `<p class="small muted">Última sincronización: ${esc(new Date(L
     if (data.local.clientId) sync(true);
   });
   sheet.querySelector('[data-x="export"]').addEventListener('click', () => download(`roteiro-${today()}.json`, JSON.stringify(exportable(), null, 2)));
-  sheet.querySelector('[data-x="import"]').addEventListener('change', async (e) => {
-    const f = e.target.files[0];
-    if (!f) return;
-    try {
-      importBackup(JSON.parse(await f.text()));
-      save();
-      toast('Copia importada.');
-      closeSheet();
-    } catch (err) {
-      toast(err.message || 'Non se puido ler o ficheiro.', 'err');
-    }
-  });
+  sheet.querySelector('[data-x="import"]').addEventListener('click', () => importSheet());
   sheet.querySelector('[data-x="demo"]').addEventListener('click', () => {
     if (Object.values(data.items).some((i) => !i.del) && !confirm('Isto substitúe a viaxe actual polo exemplo. Seguir?')) return;
     resetAll();
@@ -224,5 +214,38 @@ ${L.lastSync ? `<p class="small muted">Última sincronización: ${esc(new Date(L
     resetAll();
     closeSheet();
     toast('Viaxe borrada.');
+  });
+}
+
+// ---------- Importar ----------
+export function importSheet() {
+  const sheet = openSheet(`${sheetHead('Importar viaxe')}
+<p class="small muted">Escolle un ficheiro .json ou pega o texto. Unha viaxe nova substitúe a actual; unha copia exportada desde Roteiro fusiónase con ela.</p>
+<label class="btn">Escoller ficheiro<input type="file" accept="application/json,.json,text/plain" data-x="file" hidden></label>
+<form class="form">
+${field('Ou pega aquí o JSON', '<textarea name="json" rows="8" spellcheck="false" autocapitalize="off" class="mono"></textarea>')}
+<div class="btns end"><button class="btn primary">Importar</button></div>
+</form>`);
+  const run = (text) => {
+    try {
+      const msg = importJSON(text, { confirmReplace: () => confirm('Isto substitúe a viaxe actual pola do ficheiro. Seguir?') });
+      if (!msg) return;
+      closeSheet();
+      data.local.tab = 'inicio';
+      save({ touch: false, sync: false });
+      toast(msg);
+    } catch (err) {
+      toast(err.message, 'err');
+    }
+  };
+  sheet.querySelector('[data-x="file"]').addEventListener('change', async (e) => {
+    const f = e.target.files[0];
+    if (f) run(await f.text());
+    e.target.value = '';
+  });
+  sheet.querySelector('form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const text = e.target.json.value.trim();
+    if (text) run(text);
   });
 }

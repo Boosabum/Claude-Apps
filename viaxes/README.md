@@ -18,8 +18,46 @@ URL prevista (GitHub Pages): `https://boosabum.github.io/Claude-Apps/viaxes/`
 | Documentos | Caducidades. Avisa se un documento caduca antes da volta, ou se o pasaporte ten menos de 6 meses de validez despois da volta |
 | Tarefas T-menos | Xéranse soas a partir das túas reservas: facturación en liña, levar o carné, descargar mapas, pagar, mercar, renovar o pasaporte... e podes engadir as túas |
 | Google Drive | Sincronización con `roteiro.json` |
+| Importar | Carga unha viaxe completa desde un JSON (ficheiro ou texto pegado) |
 
 Para ver a app con datos, toca **Ver un exemplo** (ou Axustes > Cargar exemplo). Todo o exemplo é inventado.
+
+## Importar unha viaxe (JSON)
+
+**Axustes > Importar viaxe (JSON)**, ou **Importar (JSON)** na pantalla inicial baleira. Podes escoller un ficheiro ou pegar o texto.
+
+- Un ficheiro de viaxe (formato de abaixo) **substitúe** a viaxe actual. A app pregunta antes.
+- Unha copia feita con **Exportar copia** **fusiónase** coa viaxe actual.
+- As datas van sempre como `AAAA-MM-DD` e as horas como `HH:MM`. Todo é opcional agás `title` (e `date` nos eventos).
+
+```json
+{
+  "trip": { "dest": "Azores", "start": "2027-03-18", "end": "2027-03-27",
+            "agency": "Nome", "agencyPhone": "+34 600 000 000", "guide": "", "guidePhone": "",
+            "emergency": "", "agencyNotes": "Que inclúe...", "fuelL100": 6.5, "fuelPrice": 1.6 },
+  "events": [
+    { "kind": "fly", "by": "eu", "date": "2027-03-21", "time": "10:00", "endTime": "12:30",
+      "title": "Voo Lisboa → Ponta Delgada", "from": "Lisboa (LIS)", "to": "Ponta Delgada (PDL)",
+      "ref": "ABC123", "checkinH": 24 },
+    { "kind": "stay", "by": "axencia", "date": "2027-03-21", "endDate": "2027-03-27", "title": "Hotel" },
+    { "kind": "drive", "date": "2027-03-18", "time": "08:00", "title": "Ir a Lisboa",
+      "from": "Santiago", "to": "Lisboa", "km": 600, "mins": 330, "tolls": 30 }
+  ],
+  "payments": [ { "title": "Resto da viaxe", "amount": 500, "due": "2027-02-15", "paid": false },
+                { "kind": "cancel", "title": "Cancelación gratuíta", "due": "2027-01-31" } ],
+  "carry": [ { "cat": "Roupa", "title": "Chubasqueiro" }, "Batería externa" ],
+  "buy": [ { "title": "Adaptador", "price": 12, "by": "2027-03-01", "atDest": false } ],
+  "docs": [ { "kind": "id", "title": "DNI", "expires": "2030-05-01" } ],
+  "tasks": [ { "title": "Encher o formulario da axencia", "due": "2026-12-20" } ]
+}
+```
+
+| Campo | Valores |
+|---|---|
+| `kind` (eventos) | `fly`, `transfer`, `car`, `drive`, `stay`, `meet`, `tour`, `meal`, `free`, `other` |
+| `by` | `axencia` ou `eu` |
+| `kind` (docs) | `passport`, `id`, `visa`, `licence`, `insurance`, `health`, `other` |
+| `cat` (levar) | `Documentos`, `Roupa`, `Hixiene`, `Saúde`, `Electrónica`, `Outros` |
 
 ## 1. Publicar en GitHub Pages
 

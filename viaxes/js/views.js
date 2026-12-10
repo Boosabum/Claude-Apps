@@ -107,7 +107,7 @@ export function home() {
     return `<section class="card empty">
 <h2>Aínda non hai viaxe</h2>
 <p>Pon as datas e o destino. Despois engade o programa da axencia, os pagos e a equipaxe.</p>
-<div class="btns"><button class="btn primary" data-act="editTrip">Configurar a viaxe</button><button class="btn" data-act="loadDemo">Ver un exemplo</button></div>
+<div class="btns"><button class="btn primary" data-act="editTrip">Configurar a viaxe</button><button class="btn" data-act="importTrip">Importar (JSON)</button><button class="btn" data-act="loadDemo">Ver un exemplo</button></div>
 </section>`;
   }
 
