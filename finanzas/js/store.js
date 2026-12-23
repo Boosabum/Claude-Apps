@@ -114,6 +114,24 @@ export function nextDate(d, s) {
   }
 }
 
+/** Cuotas que faltan por cobrar (incluida la próxima). null si no tiene fecha de fin. */
+export function remaining(s) {
+  if (!s.end) return null;
+  let d = s.next, n = 0;
+  while (d <= s.end && n < 1000) { n++; d = nextDate(d, s); }
+  return n;
+}
+/** Fecha de la cuota número n contando desde `next` (n=1 es la propia `next`). */
+export function nthDate(s, n) {
+  let d = s.next;
+  for (let i = 1; i < n && i < 1000; i++) d = nextDate(d, s);
+  return d;
+}
+/** Coste en los próximos 12 meses: respeta la fecha de fin de los pagos fraccionados. */
+export function yearCost(s) {
+  if (!s.end) return monthlyEq(s) * 12;
+  return occurrences(s, s.next, addDays(addMonths(today(), 12), -1)).length * s.amount;
+}
 export function monthlyEq(s) {
   const e = Math.max(1, s.every || 1);
   switch (s.freq) {
@@ -128,7 +146,8 @@ export function occurrences(s, from, to) {
   const out = [];
   let d = s.next;
   let g = 0;
-  while (d <= to && g++ < 500) {
+  const last = s.end && s.end < to ? s.end : to;
+  while (d <= last && g++ < 500) {
     if (d >= from) out.push(d);
     d = nextDate(d, s);
   }
@@ -148,7 +167,7 @@ export function runRecurring() {
   for (const s of data.subs) {
     if (!s.active) continue;
     let g = 0;
-    while (s.next <= t && g++ < 600) {
+    while (s.next <= t && (!s.end || s.next <= s.end) && g++ < 600) {
       const id = `r-${s.id}-${s.next}`;
       const manual = manualMatch(s, s.next);
       if (manual) {
@@ -159,6 +178,12 @@ export function runRecurring() {
         n++;
       }
       s.next = nextDate(s.next, s);
+      s.u = Date.now();
+    }
+    // Pago fraccionado: tras la última cuota la órbita queda completada.
+    if (s.end && s.next > s.end) {
+      s.active = false;
+      s.done = s.end;
       s.u = Date.now();
     }
   }
