@@ -388,3 +388,5 @@ body.crt #app { filter: saturate(1.3) contrast(1.05); text-shadow: 0 0 3px rgba(
 .row-btn.pend { opacity: 0.8; }
 .row-btn.pend .cdot { border-style: dashed; }
 .tag-prev { color: var(--warn); }
+/* Pagos fraccionados */
+.tag-cuotas { color: var(--acc); }

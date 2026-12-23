@@ -1,5 +1,5 @@
 // Pantallas: Mes (N5 + W1-W7, W9), Año (N5 + W8), Órbitas (N2), Ajustes.
-import { data, monthlyEq, DEFAULT_CARDS } from './store.js';
+import { data, monthlyEq, yearCost, remaining, DEFAULT_CARDS } from './store.js';
 import { cat, cats, txIn, totals, groupCat, prevMonth, hourlyRate, streak, upcoming, projection, isCurrentMonth, yearSeries, monthList, yearList, horizonKey } from './calc.js';
 import { esc, eur, money, pct, n1, mkey, MONTHS, MONTHS_S, cap, daysInMonth, today, relDay, shortDate, diffDays, pad } from './utils.js';
 import { gauge, segBar, barsInOut, line, sankey, progress, levels } from './charts.js';
@@ -292,7 +292,7 @@ export function renderAnio(ui) {
   else if (bal < 0) incG.push({ label: 'Déficit', v: -bal, color: 'var(--out)' });
 
   let subsYear = 0;
-  for (const s of data.subs) if (s.active) subsYear += monthlyEq(s) * 12;
+  for (const s of data.subs) if (s.active) subsYear += yearCost(s);
   const catsY = groupCat(list).slice(0, 8);
 
   return `
@@ -331,28 +331,35 @@ export function renderAnio(ui) {
 // ===================== ÓRBITAS =====================
 export function renderOrbitas() {
   const active = data.subs.filter((s) => s.active).sort((a, b) => a.next.localeCompare(b.next));
-  const off = data.subs.filter((s) => !s.active);
+  const off = data.subs.filter((s) => !s.active && !s.done);
+  const done = data.subs.filter((s) => s.done).sort((a, b) => b.done.localeCompare(a.done));
   const month = active.reduce((a, s) => a + monthlyEq(s), 0);
+  const year = active.reduce((a, s) => a + yearCost(s), 0);
   const rate = hourlyRate();
+  const cuotas = (s) => {
+    const n = remaining(s);
+    return `<br><span class="tag-cuotas">${n === 1 ? 'última cuota' : `quedan ${n} cuotas`} · hasta ${shortDate(s.end)} · ${money(n * s.amount)}</span>`;
+  };
   const row = (s) => {
     const k = cat(s.cat);
     const f = { week: 'semana', month: 'mes', year: 'año', day: 'día' }[s.freq];
     const every = (s.every || 1) > 1 ? `cada ${s.every} ${s.freq === 'month' ? 'meses' : s.freq === 'year' ? 'años' : s.freq === 'week' ? 'semanas' : 'días'}` : `/${f}`;
     return `<li><button class="row-btn" data-act="editSub" data-id="${s.id}">${catDot(k)}<span class="grow">${esc(s.name)}
-      <small>${s.active ? `próximo: ${relDay(s.next)} · ${shortDate(s.next)}` : `cancelada${s.cancelled ? ` el ${shortDate(s.cancelled)}` : ''}`}</small></span>
+      <small>${s.active ? `próximo: ${relDay(s.next)} · ${shortDate(s.next)}` : s.done ? `completada el ${shortDate(s.done)}` : `cancelada${s.cancelled ? ` el ${shortDate(s.cancelled)}` : ''}`}${s.active && s.end ? cuotas(s) : ''}</small></span>
       <span class="r-amt"><b>${money(s.amount)}</b><small>${every}</small></span></button></li>`;
   };
   return `
   <div class="period"><h1>Órbitas <span>recurrentes</span></h1></div>
   <div class="kgrid three">
     <div class="kcard"><span>Al mes</span><b class="warn-c">${money(month)}</b></div>
-    <div class="kcard"><span>Al año</span><b>${money(month * 12, { dec: false })}</b></div>
+    <div class="kcard"><span>Próx. 12 m</span><b>${money(year, { dec: false })}</b></div>
     <div class="kcard"><span>${rate ? 'Horas/mes' : 'Activas'}</span><b>${rate ? n1(month / rate) : active.length}</b></div>
   </div>
   <section class="card"><div class="card-h"><h3>${icon('orbit', 16)}Activas (${active.length})</h3><button class="icon-btn" data-act="addSub" aria-label="Nueva órbita">${icon('plus', 18)}</button></div>
     ${active.length ? `<ul class="rows">${active.map(row).join('')}</ul>` : `${empty('Añade suscripciones y pagos periódicos: alquiler, seguros, streaming, gimnasio… Se registrarán solos cada vez que toque.')}<button class="btn primary" data-act="addSub">${icon('plus', 18)} Nueva órbita</button>`}
   </section>
-  ${off.length ? `<section class="card"><div class="card-h"><h3>${icon('x', 16)}Maldiciones rotas (${off.length})</h3></div><ul class="rows dimmed">${off.map(row).join('')}</ul></section>` : ''}`;
+  ${off.length ? `<section class="card"><div class="card-h"><h3>${icon('x', 16)}Maldiciones rotas (${off.length})</h3></div><ul class="rows dimmed">${off.map(row).join('')}</ul></section>` : ''}
+  ${done.length ? `<section class="card"><div class="card-h"><h3>${icon('check', 16)}Pagos completados (${done.length})</h3></div><ul class="rows dimmed">${done.map(row).join('')}</ul></section>` : ''}`;
 }
 
 // ===================== AJUSTES =====================

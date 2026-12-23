@@ -1,5 +1,5 @@
 // Hojas modales: movimiento (N1), suscripción (N2), categoría (N3), metas (W6).
-import { data, save, upsert, remove, runRecurring, logActivity, anchorDay, nextDate } from './store.js';
+import { data, save, upsert, remove, runRecurring, logActivity, anchorDay, nextDate, remaining, nthDate } from './store.js';
 import { cat, cats } from './calc.js';
 import { esc, eur, today, uid, parseAmount, round2, shortDate } from './utils.js';
 import { icon, ICON_CHOICES } from './icons.js';
@@ -127,15 +127,47 @@ export function openSub(existing = null) {
       </div>
       <label class="field"><span>Próximo cobro</span><input name="next" type="date" required value="${esc(s0.next)}"></label>
       <p class="hint">Si pones una fecha pasada, se registran los cobros desde esa fecha hasta hoy.</p>
+      <div class="form-row">
+        <label class="field"><span>Nº de cuotas</span><input name="cuotas" type="number" min="1" max="999" inputmode="numeric" value="${s0.end && !s0.done ? remaining(s0) || '' : ''}" placeholder="sin fin"></label>
+        <label class="field"><span>Último cobro</span><input name="end" type="date" value="${esc(s0.end || '')}"></label>
+      </div>
+      <p class="hint" id="sub-end-hint">${s0.done ? `Completada el ${shortDate(s0.done)}. Amplía el último cobro para reabrirla.` : 'Opcional, para pagos fraccionados. Déjalo vacío si no tiene fin.'}</p>
       <div class="row-btns">
         ${existing ? `<button type="button" class="btn ghost danger-t" id="sub-del">${icon('trash', 18)} Eliminar</button>` : ''}
         ${existing && existing.active ? `<button type="button" class="btn ghost" id="sub-cancel">Cancelar órbita</button>` : ''}
-        ${existing && !existing.active ? `<button type="button" class="btn ghost" id="sub-react">Reactivar</button>` : ''}
+        ${existing && !existing.active && !existing.done ? `<button type="button" class="btn ghost" id="sub-react">Reactivar</button>` : ''}
         <button class="btn primary grow">${icon('check', 18)} Guardar</button>
       </div>
     </form>`);
 
-  sh.querySelector('form').addEventListener('submit', (e) => {
+  // Cuotas y último cobro se calculan el uno a partir del otro.
+  const form = sh.querySelector('form');
+  const el = (n) => form.elements[n];
+  const draft = () => {
+    const next = el('next').value || today();
+    return { next, day: anchorDay(next), freq: el('freq').value, every: Math.max(1, parseInt(el('every').value, 10) || 1) };
+  };
+  const hint = sh.querySelector('#sub-end-hint');
+  const showHint = () => {
+    const n = parseInt(el('cuotas').value, 10);
+    if (el('end').value && n > 0) hint.textContent = `${n} cuota${n > 1 ? 's' : ''}. Último cobro: ${shortDate(el('end').value)}.`;
+  };
+  const fromCuotas = () => {
+    const n = parseInt(el('cuotas').value, 10);
+    el('end').value = n > 0 ? nthDate(draft(), n) : '';
+    showHint();
+  };
+  const fromEnd = () => {
+    const end = el('end').value;
+    const n = end ? remaining({ ...draft(), end }) : 0;
+    el('cuotas').value = n > 0 ? n : '';
+    showHint();
+  };
+  el('cuotas').addEventListener('input', fromCuotas);
+  el('end').addEventListener('change', fromEnd);
+  ['next', 'freq', 'every'].forEach((n) => el(n).addEventListener('change', () => (el('cuotas').value ? fromCuotas() : fromEnd())));
+
+  form.addEventListener('submit', (e) => {
     e.preventDefault();
     const f = new FormData(e.target);
     const amount = parseAmount(f.get('amount'));
@@ -150,13 +182,23 @@ export function openSub(existing = null) {
       every: Math.max(1, parseInt(f.get('every'), 10) || 1),
       next,
       day: anchorDay(next),
+      end: f.get('end') || null,
     };
+    if (!sub.end) delete sub.end;
+    const keepDone = existing?.done && sub.end === existing.end;
+    if (sub.end && sub.end < next && !keepDone) return toast('El último cobro no puede ser anterior al próximo.', 'err');
+    if (existing?.done && !keepDone) {
+      // Se amplió el plazo: la órbita vuelve a estar activa.
+      sub.active = true;
+      delete sub.done;
+    }
     if (!sub.reviewed) sub.reviewed = today();
     upsert('subs', sub);
     const n = runRecurring();
     save();
     closeSheet();
-    toast(`Órbita guardada${n ? `. ${n} cobro(s) registrados` : ''}.`);
+    const fin = sub.done ? '. Pago completado' : sub.end ? `. Quedan ${remaining(sub)} cuota(s)` : '';
+    toast(`Órbita guardada${n ? `. ${n} cobro(s) registrados` : ''}${fin}.`);
   });
   sh.querySelector('#sub-del')?.addEventListener('click', () =>
     confirmSheet('Eliminar órbita', 'Se elimina la suscripción. Los cobros ya registrados se mantienen.', 'Eliminar', () => {
@@ -241,7 +283,34 @@ export function openCat(existing = null, type = 'expense') {
       sh.querySelectorAll('[data-co]').forEach((b) => b.classList.toggle('on', b === co));
     }
   });
-  sh.querySelector('form').addEventListener('submit', (e) => {
+  // Cuotas y último cobro se calculan el uno a partir del otro.
+  const form = sh.querySelector('form');
+  const el = (n) => form.elements[n];
+  const draft = () => {
+    const next = el('next').value || today();
+    return { next, day: anchorDay(next), freq: el('freq').value, every: Math.max(1, parseInt(el('every').value, 10) || 1) };
+  };
+  const hint = sh.querySelector('#sub-end-hint');
+  const showHint = () => {
+    const n = parseInt(el('cuotas').value, 10);
+    if (el('end').value && n > 0) hint.textContent = `${n} cuota${n > 1 ? 's' : ''}. Último cobro: ${shortDate(el('end').value)}.`;
+  };
+  const fromCuotas = () => {
+    const n = parseInt(el('cuotas').value, 10);
+    el('end').value = n > 0 ? nthDate(draft(), n) : '';
+    showHint();
+  };
+  const fromEnd = () => {
+    const end = el('end').value;
+    const n = end ? remaining({ ...draft(), end }) : 0;
+    el('cuotas').value = n > 0 ? n : '';
+    showHint();
+  };
+  el('cuotas').addEventListener('input', fromCuotas);
+  el('end').addEventListener('change', fromEnd);
+  ['next', 'freq', 'every'].forEach((n) => el(n).addEventListener('change', () => (el('cuotas').value ? fromCuotas() : fromEnd())));
+
+  form.addEventListener('submit', (e) => {
     e.preventDefault();
     const f = new FormData(e.target);
     const b = parseAmount(f.get('budget') || '0');
@@ -282,7 +351,34 @@ export function openGoal(existing = null) {
         <button class="btn primary grow">${icon('check', 18)} Guardar</button>
       </div>
     </form>`);
-  sh.querySelector('form').addEventListener('submit', (e) => {
+  // Cuotas y último cobro se calculan el uno a partir del otro.
+  const form = sh.querySelector('form');
+  const el = (n) => form.elements[n];
+  const draft = () => {
+    const next = el('next').value || today();
+    return { next, day: anchorDay(next), freq: el('freq').value, every: Math.max(1, parseInt(el('every').value, 10) || 1) };
+  };
+  const hint = sh.querySelector('#sub-end-hint');
+  const showHint = () => {
+    const n = parseInt(el('cuotas').value, 10);
+    if (el('end').value && n > 0) hint.textContent = `${n} cuota${n > 1 ? 's' : ''}. Último cobro: ${shortDate(el('end').value)}.`;
+  };
+  const fromCuotas = () => {
+    const n = parseInt(el('cuotas').value, 10);
+    el('end').value = n > 0 ? nthDate(draft(), n) : '';
+    showHint();
+  };
+  const fromEnd = () => {
+    const end = el('end').value;
+    const n = end ? remaining({ ...draft(), end }) : 0;
+    el('cuotas').value = n > 0 ? n : '';
+    showHint();
+  };
+  el('cuotas').addEventListener('input', fromCuotas);
+  el('end').addEventListener('change', fromEnd);
+  ['next', 'freq', 'every'].forEach((n) => el(n).addEventListener('change', () => (el('cuotas').value ? fromCuotas() : fromEnd())));
+
+  form.addEventListener('submit', (e) => {
     e.preventDefault();
     const f = new FormData(e.target);
     const target = parseAmount(f.get('target'));
